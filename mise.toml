@@ -12,3 +12,19 @@ run = "python3 -m http.server 8000 --bind 127.0.0.1 --directory docs"
 description = "Check responsive layouts in Chromium against the running preview"
 dir = "{{config_root}}"
 run = "node scripts/verify-browser.mjs"
+
+[tasks.verify-art-resources]
+description = "Check the downloaded Blender character resources"
+dir = "{{config_root}}"
+run = "sha256sum --check art/red/SHA256SUMS"
+
+[tasks.proof-red]
+description = "Build and test Red in an isolated Blender session"
+dir = "{{config_root}}"
+depends = ["verify-art-resources"]
+run = "python3 art/red/run_proof.py"
+
+[tasks.serve-red-proof]
+description = "Preview the Blender shading comparison at http://localhost:8002"
+dir = "{{config_root}}"
+run = "python3 -m http.server 8002 --bind 127.0.0.1 --directory art/red/output"
