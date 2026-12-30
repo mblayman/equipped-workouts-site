@@ -3,31 +3,130 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Equipped Workouts</title>
-    <style>
-      body {
-        margin: 0;
-        padding: 1.5rem;
-        box-sizing: border-box;
-        min-height: 100svh;
-        display: grid;
-        place-items: center;
-        font-family: system-ui, sans-serif;
-        text-align: center;
-        color: #242424;
-        background: #faf9f6;
-      }
-
-      h1 {
-        color: #a71d31;
-        font-size: clamp(2rem, 8vw, 4rem);
-      }
-    </style>
+    <meta name="description" content="Put your home gym to work. Equipped Workouts builds routines from your equipment and chosen exercises, then helps you record the work. An offline-first Android app. Coming to Google Play.">
+    <meta name="theme-color" content="#f5f2e9">
+    <title>Equipped Workouts | Put Your Gear to Work</title>
+    <link rel="canonical" href="https://equippedworkouts.com/">
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/barlow-condensed-bold.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="stylesheet" href="assets/site.css">
   </head>
-  <body>
-    <main>
-      <h1>Equipped Workouts</h1>
-      <p>Coming soon.</p>
+  <body id="top">
+    <a class="skip-link" href="#main">Skip to Content</a>
+    <header class="site-header wrap">
+      <a class="brand" href="#top" aria-label="Equipped Workouts home">
+        <img src="assets/mark.svg" width="42" height="42" alt="">
+        <span>Equipped<br>Workouts<span class="brand-dot">.</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-link" href="#how-it-works">How It Works</a>
+        <a class="nav-cta" href="#get-the-app">Get the App <span aria-hidden="true">&nearr;</span></a>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero wrap" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="red-square" aria-hidden="true"></span> For Men Who Train at Home</p>
+          <h1 id="hero-heading">Put Your<br>Gear <span>to Work.</span></h1>
+          <p class="hero-description">The kettlebell in the corner isn't going to lift itself.</p>
+          <p class="hero-detail">Turn the equipment you own into a workout you can get on with. Choose your exercises and loads. Get a routine. Record the work. Go live your life.</p>
+          <a class="button button-red" href="#how-it-works">See How It Works <span aria-hidden="true">&darr;</span></a>
+          <p class="hero-availability">In development for Android. Coming to Google Play.</p>
+          <div class="hero-facts" aria-label="App essentials">
+            <span>Works Offline</span><span>No Account Needed</span>
+          </div>
+        </div>
+
+        <figure class="hero-visual">
+          <div class="visual-label"><span>YOUR GEAR. YOUR CALL.</span><span aria-hidden="true">EW / 001</span></div>
+          <div class="phone" role="img" aria-label="Illustrative routine preview: Goblet Squat, Two-Handed Swing, and Press, using sample kettlebell weights. Three exercises and twenty sets.">
+            <div class="phone-content" aria-hidden="true">
+              <div class="phone-status"><span>9:41</span><span class="status-icons">&#9646;&#9646;&#9646; &nbsp; &#9648;</span></div>
+              <div class="phone-toolbar"><span>&larr;</span> Routine Preview <span class="phone-menu">&middot;&middot;&middot;</span></div>
+              <p class="phone-kicker">TODAY'S WORK</p>
+              <p class="phone-heading">A Little Structure.<br>A Lot of Doing.</p>
+              <div class="routine-summary"><span><strong>3</strong> Exercises</span><span><strong>20</strong> Sets</span></div>
+              <div class="exercise-row"><span class="exercise-number">01</span><div><strong>Goblet Squat</strong><p>16 kg kettlebell</p><small>5 sets &times; 10 reps</small></div><span class="exercise-tick">&check;</span></div>
+              <div class="exercise-row"><span class="exercise-number">02</span><div><strong>Two-Handed Swing</strong><p>16 kg kettlebell</p><small>5 sets &times; 10 reps</small></div><span class="exercise-tick">&check;</span></div>
+              <div class="exercise-row"><span class="exercise-number">03</span><div><strong>Press</strong><p>12 kg kettlebell</p><small>5 sets each side &times; 10 reps</small></div><span class="exercise-tick">&check;</span></div>
+              <span class="preview-start">Start Workout <span>&rarr;</span></span>
+              <span class="phone-home"></span>
+            </div>
+          </div>
+          <div class="visual-bottom" aria-hidden="true"><span>Less Planning.</span><strong>More Lifting.</strong><svg viewBox="0 0 48 48"><path d="M8 12h28v28M36 12 8 40"/></svg></div>
+          <figcaption>Illustrative preview with sample data. Actual screens may change.</figcaption>
+        </figure>
+      </section>
+
+      <div class="manifesto-strip" aria-label="Our approach">
+        <div class="wrap"><span>A Workout Tool.</span><span>Not a Whole New Lifestyle.</span><span class="strip-mark" aria-hidden="true">&#10033;</span></div>
+      </div>
+
+      <section class="equipment-section" aria-labelledby="equipment-heading">
+        <div class="wrap equipment-layout">
+          <div class="equipment-intro">
+            <p class="eyebrow">The Home Gym Is Open</p>
+            <h2 id="equipment-heading">Built for the Gear<br>You Already Own.</h2>
+            <p>A few kettlebells. A sandbag by the door. You don't need a wall of machines to get to work.</p>
+          </div>
+          <div class="equipment-grid">
+            <div class="equipment-item"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M25 35c-5-6-7-11-5-18 3-9 11-11 20-11s17 2 20 11c2 7 0 12-5 18M29 29c-3-4-4-8-2-12 2-4 7-5 13-5s11 1 13 5c2 4 1 8-2 12M40 27c-15 0-25 14-25 28 0 11 7 18 15 18h20c8 0 15-7 15-18 0-14-10-28-25-28Z"/></svg><h3>Kettlebells</h3></div>
+            <div class="equipment-item"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 20c8 4 36 4 44 0l4 37c1 10-10 15-26 15S13 67 14 57l4-37ZM18 20l4-8h36l4 8M22 12l-3-4m39 4 3-4M23 35l-2 20m38-20 2 20M30 62c7 2 13 2 20 0"/></svg><h3>Sandbags</h3></div>
+            <div class="equipment-item"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="m51 10 6 4-15 24c2 5 1 14-4 23-5 8-11 12-17 8s-5-11 0-19c5-9 12-14 18-14l12-26ZM50 8l9 6M25 48l9 6"/></svg><h3>Clubs</h3></div>
+            <div class="equipment-item"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M18 47C-2 11 31 2 45 18c15 17-24 54-30 38-6-15 30-41 43-30 16 14-11 43-18 37-11-11 14-18 23-11M63 52l7 7m-4-11 8 7"/></svg><h3>Ropes</h3></div>
+            <p class="equipment-footnote">Plus Push-Ups and Pull-Ups.<br>Pounds or kilograms. Your choice.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="how-section wrap" aria-labelledby="how-heading">
+        <div class="section-intro">
+          <p class="eyebrow"><span class="red-square" aria-hidden="true"></span> A Little Setup. Then You're Off.</p>
+          <h2 id="how-heading">Less Time<br>Figuring It Out.<br><span>More Time Doing It.</span></h2>
+          <p>You pick the exercises and working weights. Equipped Workouts handles putting the routine in front of you and keeping the record.</p>
+          <span class="section-doodle" aria-hidden="true">LET'S GET TO IT. &searr;</span>
+        </div>
+        <ol class="steps">
+          <li><span class="step-number" aria-hidden="true">01</span><div><h3>Make It Your Setup.</h3><p>Add your equipment. Choose from 57 built-in exercises or add your own. Turn on the exercises you want to use and select your working loads.</p><span class="step-note">Your exercises. Your weights.</span></div></li>
+          <li><span class="step-number" aria-hidden="true">02</span><div><h3>Get a Routine. Take a Look.</h3><p>Choose how many exercises you want. Generate a routine from your setup, preview it, and regenerate if you'd like another mix before you start.</p><span class="step-note">A plan before the first rep.</span></div></li>
+          <li><span class="step-number" aria-hidden="true">03</span><div><h3>Do the Work. Keep the Record.</h3><p>Work through your sets and log reps, time, or round trips. Finish up knowing what you did, without making a second workout out of tracking it.</p><span class="step-note">Then get on with your day.</span></div></li>
+        </ol>
+      </section>
+
+      <section class="real-life-section" aria-labelledby="real-life-heading">
+        <div class="wrap real-life-layout">
+          <div class="real-life-heading"><p class="eyebrow">Built Around Real Life</p><h2 id="real-life-heading">Your Kettlebell<br>Doesn't Need Wi-Fi.<br><span>Neither Does<br>Your Workout.</span></h2></div>
+          <div class="real-life-features">
+            <article><span class="feature-symbol" aria-hidden="true">&crarr;</span><h3>Life Happens. Pick It Back Up.</h3><p>Need to put the workout down? Resume your saved progress when you're ready. Your recorded sets are still there.</p></article>
+            <article><span class="feature-symbol" aria-hidden="true">&equiv;</span><h3>A Useful Log. Not Homework.</h3><p>Look back at recent workouts and see what you recorded, exercise by exercise. Remember the work without disappearing into a spreadsheet.</p></article>
+            <p class="offline-note"><span aria-hidden="true">&#10003;</span> Setup, routines, and workout recording work offline. No account required.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="questions-section wrap" aria-labelledby="questions-heading">
+        <div><p class="eyebrow">Before You Get After It</p><h2 id="questions-heading">A Few Good<br>Questions.</h2></div>
+        <div class="questions">
+          <details><summary>Is This a Training Program?<span aria-hidden="true">+</span></summary><p>No. You choose suitable exercises, working loads, and targets. Equipped Workouts generates routines from those choices and helps you record them. It doesn't teach exercise technique or prescribe a training program.</p></details>
+          <details><summary>Do I Need a Full Home Gym?<span aria-hidden="true">+</span></summary><p>No. Start with the equipment you have and enable the exercises that fit your setup. The catalog covers kettlebells, sandbags, clubs, ropes, and a small bodyweight selection.</p></details>
+          <details><summary>Can I Use Pounds or Kilograms?<span aria-hidden="true">+</span></summary><p>Both. Enter your weights in pounds or kilograms and the app keeps them in the units you chose. It doesn't silently convert your working weights.</p></details>
+        </div>
+      </section>
+
+      <section id="get-the-app" class="availability-section" aria-labelledby="availability-heading">
+        <div class="wrap availability-layout">
+          <div><p class="eyebrow">Less App. More Workout.</p><h2 id="availability-heading">Your Gear Is Ready.<br><span>The App Is Next.</span></h2><p>Equipped Workouts is in development for Android.<br>Google Play download details will appear here when it's ready.</p></div>
+          <div class="availability-status"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 18a12 12 0 0 1 24 0H12ZM16 7l-4-5m20 5 4-5M12 22h24v17H12Z"/><path d="M17 39v6m14-6v6M6 23v13m36-13v13"/><circle cx="19" cy="12" r="1"/><circle cx="29" cy="12" r="1"/></svg><span>Coming to<br><strong>Google Play</strong></span><span class="availability-line">Android 8.0 and Newer</span></div>
+        </div>
+      </section>
     </main>
+
+    <footer class="site-footer wrap">
+      <a class="brand footer-brand" href="#top"><img src="assets/mark.svg" width="34" height="34" alt=""><span>Equipped Workouts<span class="brand-dot">.</span></span></a>
+      <p>A tool for your workout. The effort is still yours.</p>
+      <a class="back-to-top" href="#top">Back to Top <span aria-hidden="true">&uarr;</span></a>
+      <p class="footer-note">Choose exercises and loads that suit you. Not medical advice or exercise-technique instruction.</p>
+    </footer>
   </body>
 </html>

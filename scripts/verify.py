@@ -1,10 +1,33 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from html.parser import HTMLParser
 from pathlib import Path
 from threading import Thread
 import unittest
 from urllib.error import HTTPError
 from urllib.request import urlopen
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = set()
+        self.links = []
+        self.assets = set()
+        self.headings = 0
+
+    def handle_starttag(self, tag, attributes):
+        attributes = dict(attributes)
+        if "id" in attributes:
+            self.ids.add(attributes["id"])
+        if tag == "h1":
+            self.headings += 1
+        if tag == "a":
+            self.links.append(attributes.get("href", ""))
+        if tag == "img":
+            self.assets.add(attributes["src"])
+        if tag == "link" and attributes.get("rel") in ("stylesheet", "icon", "preload"):
+            self.assets.add(attributes["href"])
 
 
 class RequestHandler(SimpleHTTPRequestHandler):
@@ -34,22 +57,41 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertEqual(response.headers.get_content_type(), "text/html")
             html = response.read().decode("utf-8")
-        self.assertIn("<title>Equipped Workouts</title>", html)
-        self.assertIn("<h1>Equipped Workouts</h1>", html)
+        self.assertIn("<title>Equipped Workouts | Put Your Gear to Work</title>", html)
         self.assertIn('name="viewport"', html)
+        self.assertIn('name="description"', html)
+        self.assertIn("In development for Android", html)
+        self.assertNotIn("<script", html)
+        page = Page()
+        page.feed(html)
+        self.assertEqual(page.headings, 1)
 
-    def test_custom_domain_is_not_enabled_yet(self):
-        with self.assertRaises(HTTPError) as error:
-            urlopen(self.base_url + "/CNAME", timeout=5).close()
-        self.addCleanup(error.exception.close)
-        self.assertEqual(error.exception.code, 404)
+    def test_custom_domain(self):
+        with urlopen(self.base_url + "/CNAME", timeout=5) as response:
+            self.assertEqual(response.read().decode("utf-8").strip(), "equippedworkouts.com")
+
+    def test_page_links_and_assets(self):
+        with urlopen(self.base_url + "/", timeout=5) as response:
+            page = Page()
+            page.feed(response.read().decode("utf-8"))
+        for link in page.links:
+            with self.subTest(link=link):
+                self.assertTrue(link.startswith("#"), "No unpublished store or policy links")
+                self.assertIn(link[1:], page.ids)
+        self.assertTrue(page.assets)
+        for asset in page.assets:
+            with self.subTest(asset=asset):
+                self.assertFalse(asset.startswith(("http:", "https:", "//")))
+                with urlopen(self.base_url + "/" + asset, timeout=5) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertTrue(response.read())
 
     def test_jekyll_is_disabled(self):
         with urlopen(self.base_url + "/.nojekyll", timeout=5) as response:
             self.assertEqual(response.status, 200)
 
     def test_repository_files_are_not_published(self):
-        for path in ("README.md", "mise.toml", "scripts/verify.py"):
+        for path in ("README.md", "mise.toml", "scripts/verify.py", "scripts/verify-browser.mjs"):
             with self.subTest(path=path):
                 with self.assertRaises(HTTPError) as error:
                     urlopen(self.base_url + "/" + path, timeout=5).close()

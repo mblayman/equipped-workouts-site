@@ -2,3 +2,13 @@
 description = "Verify the static site locally"
 dir = "{{config_root}}"
 run = "python3 scripts/verify.py"
+
+[tasks.serve]
+description = "Preview the site at http://localhost:8000"
+dir = "{{config_root}}"
+run = "python3 -m http.server 8000 --bind 127.0.0.1 --directory docs"
+
+[tasks.verify-browser]
+description = "Check responsive layouts in Chromium against the running preview"
+dir = "{{config_root}}"
+run = "node scripts/verify-browser.mjs"

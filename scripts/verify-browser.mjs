@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const output = join(root, "tmp");
+await mkdir(output, { recursive: true });
+const profile = await mkdtemp(join(output, "chromium-"));
+const browser = spawn("chromium", [
+  "--headless", "--no-first-run", "--no-default-browser-check",
+  "--disable-background-networking", "--remote-debugging-port=0",
+  `--user-data-dir=${profile}`, "about:blank",
+], {
+  stdio: ["ignore", "ignore", "pipe"],
+  env: { ...process.env, TMPDIR: output, XDG_CACHE_HOME: join(output, "cache") },
+});
+
+let socket;
+try {
+  const endpoint = await new Promise((resolve, reject) => {
+    let log = "";
+    const timer = setTimeout(() => reject(new Error(`Chromium did not start: ${log}`)), 15000);
+    browser.once("error", (error) => { clearTimeout(timer); reject(error); });
+    browser.once("exit", (code) => { clearTimeout(timer); reject(new Error(`Chromium exited: ${code}\n${log}`)); });
+    browser.stderr.on("data", (data) => {
+      log += data;
+      const match = log.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (match) { clearTimeout(timer); resolve(new URL(match[1])); }
+    });
+  });
+  const response = await fetch(`http://${endpoint.host}/json/new?about:blank`, { method: "PUT" });
+  assert(response.ok, "Could not create a browser tab");
+  socket = new WebSocket((await response.json()).webSocketDebuggerUrl);
+  await once(socket, "open", { signal: AbortSignal.timeout(10000) });
+  let id = 0;
+  const pending = new Map();
+  const exceptions = [];
+  socket.addEventListener("message", ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params);
+    if (!pending.has(message.id)) return;
+    const { resolve, reject, timer } = pending.get(message.id);
+    pending.delete(message.id);
+    clearTimeout(timer);
+    if (message.error) reject(new Error(JSON.stringify(message.error)));
+    else resolve(message.result);
+  });
+  function call(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const request = ++id;
+      const timer = setTimeout(() => { pending.delete(request); reject(new Error(`Timed out: ${method}`)); }, 15000);
+      pending.set(request, { resolve, reject, timer });
+      socket.send(JSON.stringify({ id: request, method, params }));
+    });
+  }
+  function waitForLoad() {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { socket.removeEventListener("message", listener); reject(new Error("Page did not load")); }, 15000);
+      function listener({ data }) {
+        if (JSON.parse(data).method !== "Page.loadEventFired") return;
+        clearTimeout(timer);
+        socket.removeEventListener("message", listener);
+        resolve();
+      }
+      socket.addEventListener("message", listener);
+    });
+  }
+  await call("Page.enable");
+  await call("Runtime.enable");
+  await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const url = process.argv[2] || "http://127.0.0.1:8000/";
+  for (const [name, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844], ["narrow", 320, 800]]) {
+    await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+    const loaded = waitForLoad();
+    await call("Page.navigate", { url });
+    await loaded;
+    await call("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
+    const { result } = await call("Runtime.evaluate", {
+      expression: `JSON.stringify({ width: innerWidth, content: document.documentElement.scrollWidth,
+        height: document.documentElement.scrollHeight,
+        font: document.fonts.check('700 32px "Barlow Condensed"'),
+        brokenImages: [...document.images].filter(image => !image.complete || !image.naturalWidth).length })`,
+      returnByValue: true,
+    });
+    const layout = JSON.parse(result.value);
+    assert(layout.content <= layout.width, `${name}: horizontal overflow (${layout.content} > ${layout.width})`);
+    assert(layout.font, `${name}: display font failed to load`);
+    assert.equal(layout.brokenImages, 0, `${name}: broken images`);
+    const screenshot = await call("Page.captureScreenshot", { format: "png" });
+    await writeFile(join(output, `${name}.png`), Buffer.from(screenshot.data, "base64"));
+    const full = await call("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width, height: layout.height, scale: 1 },
+    });
+    await writeFile(join(output, `${name}-full.png`), Buffer.from(full.data, "base64"));
+    const faq = await call("Runtime.evaluate", {
+      expression: "document.querySelector('summary').click(); document.querySelector('details').open",
+      returnByValue: true,
+    });
+    assert.equal(faq.result.value, true, `${name}: FAQ did not open`);
+    const navigation = await call("Runtime.evaluate", {
+      expression: "document.querySelector('.button[href=\"#how-it-works\"]').click(); location.hash",
+      returnByValue: true,
+    });
+    assert.equal(navigation.result.value, "#how-it-works", `${name}: section navigation failed`);
+    console.log(`${name} (${width}px): no overflow; font, images, FAQ, and section navigation passed.`);
+  }
+  assert.equal(exceptions.length, 0, "Browser exceptions occurred");
+  console.log(`Screenshots: ${output}`);
+} finally {
+  socket?.close();
+  if (browser.pid && browser.exitCode === null) {
+    const exited = once(browser, "exit");
+    browser.kill();
+    await exited;
+  }
+}

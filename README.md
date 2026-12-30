@@ -1,9 +1,8 @@
 # Equipped Workouts
 
-Minimal static website for Equipped Workouts. No build step or JavaScript.
+Static brochure website for Equipped Workouts. No build step or frontend JavaScript.
 
-Initial public URL: https://mblayman.github.io/equipped-workouts-site/.
-The custom domain, equippedworkouts.com, will be connected later.
+Public URL: https://equippedworkouts.com/.
 
 Only `docs/` is published. Repository files such as this README stay outside the
 site. Future pages can use `docs/some-page/index.html` for `/some-page/` URLs;
@@ -12,10 +11,11 @@ site. Future pages can use `docs/some-page/index.html` for `/some-page/` URLs;
 ## Local preview
 
 ```sh
-python3 -m http.server 8000 --directory docs
+mise run serve
 ```
 
 Open http://localhost:8000/.
+Edits are visible on refresh. This does not publish anything to GitHub Pages.
 
 ## Verification
 
@@ -24,16 +24,18 @@ mise run verify
 ```
 
 The Python standard-library tests in `scripts/verify.py` start a temporary local
-server and check the homepage, absence of a premature custom-domain mapping,
-`.nojekyll`, and exclusion of repository files from the site. No additional
-packages are required. These are local checks, not verification of deployed DNS
-or HTTPS.
+server and check the homepage, internal links, local assets, custom domain,
+`.nojekyll`, and exclusion of repository files. No additional packages are required.
+
+With the local preview running, `mise run verify-browser` checks desktop and mobile
+layouts, loaded assets, FAQ controls, and section navigation. It requires Node.js
+22+ and Chromium, uses no npm packages, and writes screenshots to ignored `tmp/`.
+These checks do not verify deployed DNS or HTTPS.
 
 ## Publishing
 
 In GitHub Pages settings, select **Deploy from a branch**, branch **main**,
-folder **/docs**. Leave the custom domain unset while using the initial URL;
-adding it would redirect visitors before the domain's DNS is ready.
+folder **/docs**, with **equippedworkouts.com** as the custom domain.
 `docs/.nojekyll` disables Jekyll processing. GitHub handles deployment when
 changes are pushed to `main`; no custom workflow is needed.
 
@@ -50,7 +52,13 @@ automatic TTL:
 | A | @ | 185.199.111.153 |
 | CNAME | www | mblayman.github.io |
 
-When ready, set equippedworkouts.com as the custom domain in GitHub Pages before
-pointing DNS at it. GitHub creates `docs/CNAME` for branch publishing; update the
-domain verification test at that point. Once GitHub issues the TLS certificate,
-enable Enforce HTTPS. GitHub Pages redirects `www` to the apex domain.
+Keep `docs/CNAME` set to equippedworkouts.com. Enable Enforce HTTPS in GitHub
+Pages once its certificate is ready. GitHub Pages redirects `www` to the apex domain.
+
+## Assets
+
+The kettlebell mark uses the app's original artwork. The display typeface is
+Barlow Condensed, self-hosted under the SIL Open Font License in
+`docs/assets/fonts/OFL.txt`. The routine preview uses illustrative sample data,
+not personal workout records. All page assets are self-hosted; there are no
+analytics or third-party embeds.
