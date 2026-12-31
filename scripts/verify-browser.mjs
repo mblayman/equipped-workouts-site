@@ -72,23 +72,56 @@ try {
   await call("Runtime.enable");
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const url = process.argv[2] || "http://127.0.0.1:8000/";
-  for (const [name, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844], ["narrow", 320, 800]]) {
+  for (const [name, width, height] of [["desktop", 1440, 1000], ["tablet", 820, 1180], ["mobile", 390, 844], ["narrow", 320, 800]]) {
     await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
     const loaded = waitForLoad();
     await call("Page.navigate", { url });
     await loaded;
     await call("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
+    // Load below-the-fold artwork before checking assets and taking full-page screenshots.
+    const decoded = await call("Runtime.evaluate", {
+      expression: "Promise.all([...document.images].map(image => { image.loading = 'eager'; return image.decode(); }))",
+      awaitPromise: true,
+    });
+    assert(!decoded.exceptionDetails, `${name}: an image could not be decoded`);
     const { result } = await call("Runtime.evaluate", {
       expression: `JSON.stringify({ width: innerWidth, content: document.documentElement.scrollWidth,
         height: document.documentElement.scrollHeight,
         font: document.fonts.check('700 32px "Barlow Condensed"'),
-        brokenImages: [...document.images].filter(image => !image.complete || !image.naturalWidth).length })`,
+        brokenImages: [...document.images].filter(image => !image.complete || !image.naturalWidth).length,
+        phoneWidth: document.querySelector('.hero-visual .phone').getBoundingClientRect().width,
+        phoneVisible: (() => { const phone = document.querySelector('.phone').getBoundingClientRect();
+          const panel = document.querySelector('.hero-visual').getBoundingClientRect();
+          const caption = document.querySelector('.hero-visual figcaption').getBoundingClientRect();
+          return phone.left >= panel.left && phone.right <= panel.right && phone.top >= panel.top && phone.bottom <= caption.top; })(),
+        productInFront: Number(getComputedStyle(document.querySelector('.phone')).zIndex) > Number(getComputedStyle(document.querySelector('.hero-art')).zIndex),
+        personaSection: Boolean(document.querySelector('#meet-red')),
+        heroRect: (() => { const box = document.querySelector('.hero-visual').getBoundingClientRect();
+          return { x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height }; })(),
+        poseDetailsVisible: (() => {
+          const art = document.querySelector('.hero-art').getBoundingClientRect();
+          const clip = document.querySelector('.hero-artwork').getBoundingClientRect();
+          const phone = document.querySelector('.phone').getBoundingClientRect();
+          // Source-pixel bounds in the 650x1060 export: bell/grip and face.
+          return [[110, 225, 328, 405], [255, 40, 407, 241]].every(([left, top, right, bottom]) => {
+            const box = { left: art.left + left * art.width / 650, right: art.left + right * art.width / 650,
+              top: art.top + top * art.height / 1060, bottom: art.top + bottom * art.height / 1060 };
+            const inside = box.left >= clip.left && box.right <= clip.right && box.top >= clip.top && box.bottom <= clip.bottom;
+            const covered = box.left < phone.right && box.right > phone.left && box.top < phone.bottom && box.bottom > phone.top;
+            return inside && !covered;
+          });
+        })() })`,
       returnByValue: true,
     });
     const layout = JSON.parse(result.value);
     assert(layout.content <= layout.width, `${name}: horizontal overflow (${layout.content} > ${layout.width})`);
     assert(layout.font, `${name}: display font failed to load`);
     assert.equal(layout.brokenImages, 0, `${name}: broken images`);
+    assert(layout.phoneWidth >= 200, `${name}: app preview is too small`);
+    assert(layout.phoneVisible, `${name}: app preview is clipped or covered by its caption`);
+    assert(layout.productInFront, `${name}: artwork must stay behind the app preview`);
+    assert(!layout.personaSection, `${name}: the page must not introduce a mascot persona`);
+    assert(layout.poseDetailsVisible, `${name}: the bell, grip, or face is clipped or covered`);
     const screenshot = await call("Page.captureScreenshot", { format: "png" });
     await writeFile(join(output, `${name}.png`), Buffer.from(screenshot.data, "base64"));
     const full = await call("Page.captureScreenshot", {
@@ -96,6 +129,10 @@ try {
       clip: { x: 0, y: 0, width, height: layout.height, scale: 1 },
     });
     await writeFile(join(output, `${name}-full.png`), Buffer.from(full.data, "base64"));
+    const hero = await call("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true, clip: { ...layout.heroRect, scale: 1 },
+    });
+    await writeFile(join(output, `${name}-hero.png`), Buffer.from(hero.data, "base64"));
     const faq = await call("Runtime.evaluate", {
       expression: "document.querySelector('summary').click(); document.querySelector('details').open",
       returnByValue: true,
@@ -106,7 +143,7 @@ try {
       returnByValue: true,
     });
     assert.equal(navigation.result.value, "#how-it-works", `${name}: section navigation failed`);
-    console.log(`${name} (${width}px): no overflow; font, images, FAQ, and section navigation passed.`);
+    console.log(`${name} (${width}px): app preview and pose details visible; no overflow; assets, FAQ, and navigation passed.`);
   }
   assert.equal(exceptions.length, 0, "Browser exceptions occurred");
   console.log(`Screenshots: ${output}`);

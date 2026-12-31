@@ -24,7 +24,7 @@ mise run verify
 ```
 
 The Python standard-library tests in `scripts/verify.py` start a temporary local
-server and check the homepage, internal links, local assets, custom domain,
+server and check the homepage, internal links, local assets, approved artwork, custom domain,
 `.nojekyll`, and exclusion of repository files. No additional packages are required.
 
 With the local preview running, `mise run verify-browser` checks desktop and mobile
@@ -62,3 +62,14 @@ Barlow Condensed, self-hosted under the SIL Open Font License in
 `docs/assets/fonts/OFL.txt`. The routine preview uses illustrative sample data,
 not personal workout records. All page assets are self-hosted; there are no
 analytics or third-party embeds.
+
+The current pose master is `art/red/Red Masked Hero with Kettlebell.png`.
+`mise run prepare-art` uses ImageMagick to crop a supporting portrait, preserve
+the source transparency and white eyes, and export `docs/assets/red-hero.webp`.
+Both this master and the earlier neutral character image remain unchanged.
+No image-generation API, key, or paid calls are involved in preparing the web asset.
+
+The app preview leads the hero, with the character behind it. There is no mascot
+biography, character navigation, or character dialogue. The kettlebell pose is
+user-provided AI artwork, not a generated edit by the website tools. Character
+references and the image workflow are documented in `art/red/README.md`.

@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Thread
 import unittest
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import urlopen
 
 
@@ -90,11 +91,28 @@ class SiteTests(unittest.TestCase):
         with urlopen(self.base_url + "/.nojekyll", timeout=5) as response:
             self.assertEqual(response.status, 200)
 
+    def test_approved_art_supports_the_app(self):
+        with urlopen(self.base_url + "/assets/red-hero.webp", timeout=5) as response:
+            self.assertEqual(response.headers.get_content_type(), "image/webp")
+            image = response.read()
+            self.assertEqual(image[:4], b"RIFF")
+            self.assertEqual(image[8:12], b"WEBP")
+        with urlopen(self.base_url + "/", timeout=5) as response:
+            html = response.read().decode("utf-8")
+        self.assertIn('class="hero-art"', html)
+        self.assertIn('class="phone"', html)
+        self.assertNotIn("Meet Red", html)
+        self.assertNotIn("meet-red", html)
+
     def test_repository_files_are_not_published(self):
-        for path in ("README.md", "mise.toml", "scripts/verify.py", "scripts/verify-browser.mjs"):
+        for path in (
+            "README.md", "mise.toml", "scripts/verify.py", "scripts/verify-browser.mjs",
+            "scripts/prepare-red-art.sh", "art/red/Red Masked Hero in Athletic Shorts.png",
+            "art/red/Red Masked Hero with Kettlebell.png",
+        ):
             with self.subTest(path=path):
                 with self.assertRaises(HTTPError) as error:
-                    urlopen(self.base_url + "/" + path, timeout=5).close()
+                    urlopen(self.base_url + "/" + quote(path), timeout=5).close()
                 self.addCleanup(error.exception.close)
                 self.assertEqual(error.exception.code, 404)
 
