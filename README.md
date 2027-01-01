@@ -35,9 +35,14 @@ These checks do not verify deployed DNS or HTTPS.
 ## Privacy draft
 
 The homepage footer links to `/privacy/`, served from `docs/privacy/index.html`.
-It is a draft for local review, with publisher/contact details and final-release
-verification still pending. It is marked `noindex` until finalized. The source
-audit, evidence, and publication checks are recorded in [PRIVACY_AUDIT.md](PRIVACY_AUDIT.md),
+The publisher name is Layman Works, and the public privacy address is
+`contact@equippedworkouts.com`. It remains a draft pending final-release
+verification and is marked `noindex` until finalized. The current draft is approved
+for now. Before app publication, review it against the release build, remove the
+"Draft for Review" banner and remaining draft wording, remove `noindex`, update
+the policy date and draft-specific test assertions, and verify the published page.
+The source audit, evidence, and publication checks are recorded in
+[PRIVACY_AUDIT.md](PRIVACY_AUDIT.md),
 which is not published with the site. No Android app behavior was changed.
 
 ## Publishing

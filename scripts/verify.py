@@ -97,6 +97,8 @@ class SiteTests(unittest.TestCase):
                         self.assertIn(link[1:], page.ids)
                     elif link.startswith("https://"):
                         self.assertIn(link, external_references)
+                    elif link.startswith("mailto:"):
+                        self.assertEqual(link, "mailto:contact@equippedworkouts.com")
                     else:
                         self.assertIn(link, ("/", "/privacy/"), "No unpublished destinations")
                         with urlopen(self.base_url + link, timeout=5) as response:
@@ -125,6 +127,11 @@ class SiteTests(unittest.TestCase):
         self.assertIn('href="https://equippedworkouts.com/privacy/"', html)
         self.assertIn('name="robots" content="noindex"', html)
         self.assertIn('aria-label="Draft status"', html)
+        self.assertIn("published under the name Layman Works", html)
+        self.assertIn("mailto:contact@equippedworkouts.com", page.links)
+        self.assertNotIn("No contact address has been selected", html)
+        self.assertNotIn("Cloudflare", html)
+        self.assertNotIn("personal email address", html)
         self.assertTrue({"app-data", "android-backup", "deletion", "website", "privacy-contact"} <= page.ids)
         self.assertNotIn("<script", html)
         self.assertNotIn("<form", html)

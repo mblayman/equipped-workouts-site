@@ -127,10 +127,23 @@ References:
 - [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - [AndroidX EmojiCompat initializer](https://github.com/androidx/androidx/blob/androidx-main/emoji2/emoji2/src/main/java/androidx/emoji2/text/EmojiCompatInitializer.java)
 
+## Publisher and privacy contact
+
+- The user selected **Layman Works** as the publishing name. This is a brand name,
+  not a claim that a company or LLC has been incorporated.
+- The user supplied `contact@equippedworkouts.com` and reports configuring it as a
+  forwarding address in Cloudflare. Delivery and forwarding were not tested, at
+  the user's request. Replies from a personal email address are explicitly accepted.
+- Voluntary email introduces a separate data path: Cloudflare forwards the sender
+  address, message, and attachments to the destination provider and developer's
+  mailbox. These implementation details remain in this audit, not the public
+  policy. The contact section identifies the address and use of messages to handle
+  inquiries without listing routine email vendors or personal-reply details.
+  No destination mailbox address, deletion deadline, or general support commitment
+  is published.
+
 ## Before final publication
 
-- Confirm the public publisher identity and a privacy-contact address. Do not
-  infer an email, invent an address, or imply a general support service.
 - Review the draft wording, then replace the draft status/date and remove its
   `noindex` instruction only when the policy is approved for final use.
 - Recheck the signed, optimized, Play-delivered app's merged permissions,
@@ -138,8 +151,6 @@ References:
   disclosures; the current source audit is not a Data safety certification.
 - Verify the deployed `/privacy/` URL before linking it from the app or listing.
   This task adds website navigation only; it does not add an Android About link.
-- Decide how future privacy-contact messages will be handled and retained when a
-  contact route is selected. This draft does not invent those business practices.
 
 ## Draft verification
 
