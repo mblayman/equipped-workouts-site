@@ -72,7 +72,7 @@ try {
   await call("Runtime.enable");
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const url = process.argv[2] || "http://127.0.0.1:8000/";
-  for (const [name, width, height] of [["desktop", 1440, 1000], ["tablet", 820, 1180], ["mobile", 390, 844], ["narrow", 320, 800]]) {
+  for (const [name, width, height] of [["desktop", 1440, 1000], ["tablet", 820, 1180], ["tablet-boundary", 761, 1000], ["mobile-boundary", 760, 1000], ["mobile", 390, 844], ["small-mobile", 360, 800], ["narrow", 320, 800]]) {
     await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
     const loaded = waitForLoad();
     await call("Page.navigate", { url });
@@ -95,17 +95,34 @@ try {
           const caption = document.querySelector('.hero-visual figcaption').getBoundingClientRect();
           return phone.left >= panel.left && phone.right <= panel.right && phone.top >= panel.top && phone.bottom <= caption.top; })(),
         productInFront: Number(getComputedStyle(document.querySelector('.phone')).zIndex) > Number(getComputedStyle(document.querySelector('.hero-art')).zIndex),
+        portrait: (() => {
+          const image = document.querySelector('.hero-art');
+          const art = image.getBoundingClientRect();
+          const phone = document.querySelector('.phone').getBoundingClientRect();
+          return { size: [image.naturalWidth, image.naturalHeight],
+            declaredSize: [Number(image.getAttribute('width')), Number(image.getAttribute('height'))],
+            noFade: getComputedStyle(image).maskImage === 'none', topAligned: Math.abs(art.top - phone.top) < 40 };
+        })(),
         personaSection: Boolean(document.querySelector('#meet-red')),
         heroRect: (() => { const box = document.querySelector('.hero-visual').getBoundingClientRect();
           return { x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height }; })(),
+        equipment: (() => {
+          const section = document.querySelector('.equipment-section');
+          const panel = section.getBoundingClientRect();
+          const image = section.querySelector('.equipment-action img').getBoundingClientRect();
+          return { rect: { x: panel.left + scrollX, y: panel.top + scrollY, width: panel.width, height: panel.height },
+            artworkVisible: image.width > 0 && image.height >= 400 && image.left >= panel.left && image.right <= panel.right && image.top >= panel.top && image.bottom <= panel.bottom,
+            labels: [...section.querySelectorAll('.equipment-item h3')].map(label => label.textContent),
+            hasPhone: Boolean(section.querySelector('.phone')) };
+        })(),
         poseDetailsVisible: (() => {
           const art = document.querySelector('.hero-art').getBoundingClientRect();
           const clip = document.querySelector('.hero-artwork').getBoundingClientRect();
           const phone = document.querySelector('.phone').getBoundingClientRect();
-          // Source-pixel bounds in the 650x1060 export: bell/grip and face.
+          // Source-pixel bounds in the 650x1500 export: bell/grip and face.
           return [[110, 225, 328, 405], [255, 40, 407, 241]].every(([left, top, right, bottom]) => {
             const box = { left: art.left + left * art.width / 650, right: art.left + right * art.width / 650,
-              top: art.top + top * art.height / 1060, bottom: art.top + bottom * art.height / 1060 };
+              top: art.top + top * art.height / 1500, bottom: art.top + bottom * art.height / 1500 };
             const inside = box.left >= clip.left && box.right <= clip.right && box.top >= clip.top && box.bottom <= clip.bottom;
             const covered = box.left < phone.right && box.right > phone.left && box.top < phone.bottom && box.bottom > phone.top;
             return inside && !covered;
@@ -120,8 +137,15 @@ try {
     assert(layout.phoneWidth >= 200, `${name}: app preview is too small`);
     assert(layout.phoneVisible, `${name}: app preview is clipped or covered by its caption`);
     assert(layout.productInFront, `${name}: artwork must stay behind the app preview`);
+    assert.deepEqual(layout.portrait.size, [650, 1500], `${name}: hero export must include the full figure, not a knee crop`);
+    assert.deepEqual(layout.portrait.declaredSize, layout.portrait.size, `${name}: hero markup must match the full-body image dimensions`);
+    assert(layout.portrait.noFade, `${name}: Red must not fade out at the knees`);
+    assert(layout.portrait.topAligned, `${name}: Red must stay beside the phone, not below it`);
     assert(!layout.personaSection, `${name}: the page must not introduce a mascot persona`);
     assert(layout.poseDetailsVisible, `${name}: the bell, grip, or face is clipped or covered`);
+    assert(layout.equipment.artworkVisible, `${name}: full-body equipment artwork is clipped or too small`);
+    assert.deepEqual(layout.equipment.labels, ["Kettlebells", "Sandbags", "Clubs", "Ropes"], `${name}: equipment categories changed`);
+    assert(!layout.equipment.hasPhone, `${name}: equipment section should show training, not phone use`);
     const screenshot = await call("Page.captureScreenshot", { format: "png" });
     await writeFile(join(output, `${name}.png`), Buffer.from(screenshot.data, "base64"));
     const full = await call("Page.captureScreenshot", {
@@ -133,6 +157,10 @@ try {
       format: "png", captureBeyondViewport: true, clip: { ...layout.heroRect, scale: 1 },
     });
     await writeFile(join(output, `${name}-hero.png`), Buffer.from(hero.data, "base64"));
+    const equipment = await call("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true, clip: { ...layout.equipment.rect, scale: 1 },
+    });
+    await writeFile(join(output, `${name}-equipment.png`), Buffer.from(equipment.data, "base64"));
     const faq = await call("Runtime.evaluate", {
       expression: "document.querySelector('summary').click(); document.querySelector('details').open",
       returnByValue: true,
@@ -143,7 +171,7 @@ try {
       returnByValue: true,
     });
     assert.equal(navigation.result.value, "#how-it-works", `${name}: section navigation failed`);
-    console.log(`${name} (${width}px): app preview and pose details visible; no overflow; assets, FAQ, and navigation passed.`);
+    console.log(`${name} (${width}px): hero and full-body equipment artwork visible; icons, assets, FAQ, and navigation passed.`);
   }
   assert.equal(exceptions.length, 0, "Browser exceptions occurred");
   console.log(`Screenshots: ${output}`);

@@ -64,9 +64,10 @@ not personal workout records. All page assets are self-hosted; there are no
 analytics or third-party embeds.
 
 The current pose master is `art/red/Red Masked Hero with Kettlebell.png`.
-`mise run prepare-art` uses ImageMagick to crop a supporting portrait, preserve
+`mise run prepare-art` uses ImageMagick to export the full figure, preserve
 the source transparency and white eyes, and export `docs/assets/red-hero.webp`.
-Both this master and the earlier neutral character image remain unchanged.
+The equipment section uses `art/red/Red Masked Hero Carrying Sandbag.png`, exported
+as the full-body `docs/assets/red-sandbag.webp`. All source masters remain unchanged.
 No image-generation API, key, or paid calls are involved in preparing the web asset.
 
 The app preview leads the hero, with the character behind it. There is no mascot

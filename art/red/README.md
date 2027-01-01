@@ -7,6 +7,7 @@ presentation; there is no character biography or mascot-led navigation.
 
 - `Red Masked Hero in Athletic Shorts.png`: approved character reference.
 - `Red Masked Hero with Kettlebell.png`: current front-rack pose for the website.
+- `Red Masked Hero Carrying Sandbag.png`: action artwork for the equipment section.
 
 Keep the supplied masters unchanged. New poses should use the approved character
 as an image reference, preserving its mask, eyes, anatomy, clothing, palette,
@@ -21,8 +22,9 @@ From the website repository:
 mise run prepare-art
 ```
 
-This uses ImageMagick to crop the kettlebell pose and export the transparent
-`docs/assets/red-hero.webp`. It does not generate images, alter anatomy, or call
+This uses ImageMagick to export the full kettlebell figure as `docs/assets/red-hero.webp`
+and export the full-body sandbag carry as `docs/assets/red-sandbag.webp`. Both
+preserve source transparency. It does not generate images, alter anatomy, or call
 an image API. The source PNGs stay outside the published `docs/` directory.
 
 With `mise run serve` running, use `mise run verify` and `mise run verify-browser`

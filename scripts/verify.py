@@ -92,15 +92,21 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
 
     def test_approved_art_supports_the_app(self):
-        with urlopen(self.base_url + "/assets/red-hero.webp", timeout=5) as response:
-            self.assertEqual(response.headers.get_content_type(), "image/webp")
-            image = response.read()
-            self.assertEqual(image[:4], b"RIFF")
-            self.assertEqual(image[8:12], b"WEBP")
+        for asset in ("red-hero.webp", "red-sandbag.webp"):
+            with self.subTest(asset=asset):
+                with urlopen(self.base_url + "/assets/" + asset, timeout=5) as response:
+                    self.assertEqual(response.headers.get_content_type(), "image/webp")
+                    image = response.read()
+                    self.assertEqual(image[:4], b"RIFF")
+                    self.assertEqual(image[8:12], b"WEBP")
         with urlopen(self.base_url + "/", timeout=5) as response:
             html = response.read().decode("utf-8")
         self.assertIn('class="hero-art"', html)
         self.assertIn('class="phone"', html)
+        self.assertIn('class="equipment-action"', html)
+        self.assertIn('src="assets/red-sandbag.webp"', html)
+        for label in ("Kettlebells", "Sandbags", "Clubs", "Ropes"):
+            self.assertIn(f"<h3>{label}</h3>", html)
         self.assertNotIn("Meet Red", html)
         self.assertNotIn("meet-red", html)
 
@@ -109,6 +115,7 @@ class SiteTests(unittest.TestCase):
             "README.md", "mise.toml", "scripts/verify.py", "scripts/verify-browser.mjs",
             "scripts/prepare-red-art.sh", "art/red/Red Masked Hero in Athletic Shorts.png",
             "art/red/Red Masked Hero with Kettlebell.png",
+            "art/red/Red Masked Hero Carrying Sandbag.png",
         ):
             with self.subTest(path=path):
                 with self.assertRaises(HTTPError) as error:
