@@ -32,6 +32,14 @@ layouts, loaded assets, FAQ controls, and section navigation. It requires Node.j
 22+ and Chromium, uses no npm packages, and writes screenshots to ignored `tmp/`.
 These checks do not verify deployed DNS or HTTPS.
 
+## Privacy draft
+
+The homepage footer links to `/privacy/`, served from `docs/privacy/index.html`.
+It is a draft for local review, with publisher/contact details and final-release
+verification still pending. It is marked `noindex` until finalized. The source
+audit, evidence, and publication checks are recorded in [PRIVACY_AUDIT.md](PRIVACY_AUDIT.md),
+which is not published with the site. No Android app behavior was changed.
+
 ## Publishing
 
 In GitHub Pages settings, select **Deploy from a branch**, branch **main**,

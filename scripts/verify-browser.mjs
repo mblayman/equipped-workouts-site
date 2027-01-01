@@ -38,9 +38,11 @@ try {
   let id = 0;
   const pending = new Map();
   const exceptions = [];
+  const resourceRequests = new Set();
   socket.addEventListener("message", ({ data }) => {
     const message = JSON.parse(data);
     if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params);
+    if (message.method === "Network.requestWillBeSent") resourceRequests.add(message.params.request.url);
     if (!pending.has(message.id)) return;
     const { resolve, reject, timer } = pending.get(message.id);
     pending.delete(message.id);
@@ -68,8 +70,27 @@ try {
       socket.addEventListener("message", listener);
     });
   }
+  async function followLink(selector) {
+    const { result } = await call("Runtime.evaluate", {
+      expression: `(() => {
+        const link = document.querySelector(${JSON.stringify(selector)});
+        if (!link) return null;
+        link.scrollIntoView({ block: 'center' });
+        const box = link.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2,
+          visible: box.width > 0 && box.height > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight };
+      })()`,
+      returnByValue: true,
+    });
+    assert(result.value?.visible, `Navigation link missing or outside the viewport: ${selector}`);
+    const loaded = waitForLoad();
+    await call("Input.dispatchMouseEvent", { type: "mousePressed", x: result.value.x, y: result.value.y, button: "left", clickCount: 1 });
+    await call("Input.dispatchMouseEvent", { type: "mouseReleased", x: result.value.x, y: result.value.y, button: "left", clickCount: 1 });
+    await loaded;
+  }
   await call("Page.enable");
   await call("Runtime.enable");
+  await call("Network.enable");
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   const url = process.argv[2] || "http://127.0.0.1:8000/";
   for (const [name, width, height] of [["desktop", 1440, 1000], ["tablet", 820, 1180], ["tablet-boundary", 761, 1000], ["mobile-boundary", 760, 1000], ["mobile", 390, 844], ["small-mobile", 360, 800], ["narrow", 320, 800]]) {
@@ -171,7 +192,62 @@ try {
       returnByValue: true,
     });
     assert.equal(navigation.result.value, "#how-it-works", `${name}: section navigation failed`);
-    console.log(`${name} (${width}px): hero and full-body equipment artwork visible; icons, assets, FAQ, and navigation passed.`);
+    const footer = await call("Runtime.evaluate", {
+      expression: `(() => {
+        const box = document.querySelector('footer').getBoundingClientRect();
+        const link = document.querySelector('footer a[href="/privacy/"]').getBoundingClientRect();
+        const links = [...document.querySelectorAll('.footer-links a')];
+        const styles = links.map(a => getComputedStyle(a));
+        const gap = links[1].getBoundingClientRect().left - links[0].getBoundingClientRect().right;
+        return { rect: { x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height }, height: link.height,
+          styled: styles.every(style => style.fontWeight === '700' && style.textDecorationLine === 'none'), grouped: gap >= 16 && gap <= 32 };
+      })()`,
+      returnByValue: true,
+    });
+    assert(footer.result.value.height >= 44, `${name}: privacy footer link needs a usable touch target`);
+    assert(footer.result.value.styled && footer.result.value.grouped, `${name}: footer links must share the site's bold navigation style and stay grouped`);
+    const footerScreenshot = await call("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true, clip: { ...footer.result.value.rect, scale: 1 },
+    });
+    await writeFile(join(output, `${name}-footer.png`), Buffer.from(footerScreenshot.data, "base64"));
+    await followLink('footer a[href="/privacy/"]');
+    await call("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });
+    const privacy = await call("Runtime.evaluate", {
+      expression: `({ path: location.pathname, title: document.title, width: innerWidth,
+        content: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,
+        font: document.fonts.check('700 32px "Barlow Condensed"'),
+        draft: Boolean(document.querySelector('[aria-label="Draft status"]')),
+        headings: document.querySelectorAll('h1').length,
+        readable: [...document.querySelectorAll('.policy section p')].every(p => parseFloat(getComputedStyle(p).fontSize) >= 16),
+        linksFit: [...document.querySelectorAll('a:not(.skip-link)')].every(a => { const box = a.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; }),
+        brokenImages: [...document.images].filter(image => !image.complete || !image.naturalWidth).length,
+        noTrackingState: document.cookie === '' && localStorage.length === 0 && sessionStorage.length === 0 })`,
+      returnByValue: true,
+    });
+    const policy = privacy.result.value;
+    assert.equal(policy.path, "/privacy/", `${name}: footer did not navigate to the clean privacy URL`);
+    assert.equal(policy.title, "Privacy Policy | Equipped Workouts");
+    assert(policy.content <= policy.width && policy.linksFit, `${name}: privacy page has horizontal overflow`);
+    assert(policy.font && policy.readable && policy.draft, `${name}: privacy typography or draft notice is missing`);
+    assert.equal(policy.headings, 1, `${name}: privacy page needs one main heading`);
+    assert.equal(policy.brokenImages, 0, `${name}: privacy page has broken images`);
+    assert(policy.noTrackingState, `${name}: site unexpectedly stored cookies or browser data`);
+    const policyScreenshot = await call("Page.captureScreenshot", { format: "png" });
+    await writeFile(join(output, `${name}-privacy.png`), Buffer.from(policyScreenshot.data, "base64"));
+    const policyFull = await call("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: policy.height, scale: 1 },
+    });
+    await writeFile(join(output, `${name}-privacy-full.png`), Buffer.from(policyFull.data, "base64"));
+    await followLink('.site-header a.nav-cta[href="/"]');
+    const returned = await call("Runtime.evaluate", {
+      expression: "location.pathname === '/' && Boolean(document.querySelector('#hero-heading'))",
+      returnByValue: true,
+    });
+    assert(returned.result.value, `${name}: Back to Home did not return to the homepage`);
+    console.log(`${name} (${width}px): homepage, footer-to-privacy navigation, privacy layout, and return home passed.`);
+  }
+  for (const request of resourceRequests) {
+    if (request.startsWith("http")) assert.equal(new URL(request).origin, new URL(url).origin, `Unexpected third-party resource: ${request}`);
   }
   assert.equal(exceptions.length, 0, "Browser exceptions occurred");
   console.log(`Screenshots: ${output}`);
